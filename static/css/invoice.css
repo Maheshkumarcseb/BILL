@@ -1,0 +1,139 @@
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+}
+
+body{
+    font-family:Arial, Helvetica, sans-serif;
+    background:#f5f5f5;
+    padding:20px;
+}
+
+.invoice-container{
+    width:900px;
+    margin:auto;
+    background:#fff;
+    border:2px solid #000;
+}
+
+.title{
+    text-align:center;
+    border-bottom:1px solid #000;
+    padding:10px;
+}
+
+.header-table,
+.buyer-table,
+.item-table,
+.tax-table,
+.amount-table{
+    width:100%;
+    border-collapse:collapse;
+}
+
+.header-table td,
+.buyer-table td,
+.item-table th,
+.item-table td,
+.tax-table th,
+.tax-table td,
+.amount-table td{
+    border:1px solid #000;
+    padding:6px;
+    font-size:13px;
+}
+
+.seller{
+    width:60%;
+    vertical-align:top;
+}
+
+.invoice-info{
+    width:40%;
+    vertical-align:top;
+}
+
+.invoice-info table{
+    width:100%;
+    border-collapse:collapse;
+}
+
+.invoice-info table td{
+    border:1px solid #000;
+    padding:5px;
+}
+
+.item-table th{
+    text-align:center;
+    background:#f2f2f2;
+}
+
+.item-table td{
+    height:32px;
+}
+
+.total-row td{
+    font-weight:bold;
+}
+
+.amount-table{
+    margin-top:-1px;
+}
+
+.amount-table td{
+    height:70px;
+    vertical-align:top;
+}
+
+.eoe{
+    width:150px;
+    text-align:center;
+    font-weight:bold;
+}
+
+.tax-table{
+    margin-top:-1px;
+}
+
+.tax-table th{
+    background:#f2f2f2;
+}
+
+.tax-words{
+    border-left:1px solid #000;
+    border-right:1px solid #000;
+    border-bottom:1px solid #000;
+    padding:10px;
+    font-size:13px;
+}
+
+.footer{
+    display:flex;
+    border-left:1px solid #000;
+    border-right:1px solid #000;
+    border-bottom:1px solid #000;
+}
+
+.declaration{
+    width:60%;
+    padding:15px;
+    border-right:1px solid #000;
+    min-height:140px;
+    font-size:13px;
+}
+
+.signature{
+    width:40%;
+    padding:15px;
+    text-align:center;
+    font-size:13px;
+}
+
+.computer-generated{
+    text-align:center;
+    font-size:12px;
+    padding:10px;
+    border-top:1px solid #000;
+    font-style:italic;
+}
