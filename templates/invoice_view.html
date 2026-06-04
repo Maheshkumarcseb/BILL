@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+{% comment %} <!DOCTYPE html>
 <html>
 <head>
     <meta charset="UTF-8">
@@ -210,5 +210,246 @@
 
 </div>
 
+</body>
+</html> {% endcomment %}
+
+
+
+
+
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Tax Invoice</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <link rel="stylesheet" href="css/invoice.css" />
+  <style>
+    /* Minimal inline adjustments so the static page looks like your template */
+    body { font-family: Arial, Helvetica, sans-serif; color:#222; margin:18px; }
+    .invoice-container { max-width:900px; margin:0 auto; }
+    table { width:100%; border-collapse:collapse; }
+    .header-table td, .buyer-table td { vertical-align:top; padding:4px 6px; }
+    .item-table th, .item-table td { border:1px solid #ccc; padding:6px; font-size:13px; text-align:left; }
+    .item-table th { background:#f2f2f2; }
+    .total-row td { border-top:2px solid #000; }
+    .download { display:inline-block; margin-top:12px; padding:8px 12px; background:#007bff; color:#fff; text-decoration:none; border-radius:4px; }
+    .spacer-row td { height:12px; border:none; }
+    pre.sample { background:#f8f8f8; padding:8px; border:1px dashed #ddd; font-size:12px; }
+  </style>
+</head>
+<body>
+  <div class="invoice-container" id="invoice-root">
+    <!-- Content will be rendered by JavaScript -->
+    <p>Loading invoice…</p>
+  </div>
+
+  <script>
+    // ====== CONFIGURE THIS ======
+    // Set BACKEND_URL to your deployed backend (no trailing slash), e.g.:
+    // const BACKEND_URL = "https://your-backend.example.com";
+    const BACKEND_URL = "REPLACE_WITH_BACKEND_URL";
+
+    // Get invoice id from query string ?id=123 (default 1)
+    const params = new URLSearchParams(location.search);
+    const INVOICE_ID = params.get('id') || '1';
+
+    // Helper: format number with 2 decimals and comma grouping
+    function fmt(n) {
+      if (n === null || n === undefined || isNaN(Number(n))) return '';
+      return Number(n).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    // Render invoice HTML into container
+    function renderInvoice(inv) {
+      const totalWords = inv.total_words || inv.total_words || (inv.total ? `INR ${Math.round(inv.total)} Only` : '');
+      const taxWords = inv.tax_words || (inv.cgst || inv.sgst ? `INR ${Math.round((inv.cgst||0)+(inv.sgst||0))} Only` : '');
+
+      const html = `
+  <div class="title"><h2>Tax Invoice</h2></div>
+
+  <table class="header-table" role="presentation">
+    <tr>
+      <td class="seller" style="vertical-align:top; width:65%;">
+        <strong>Maa Shakambhari Traders</strong><br>
+        Pupri, Sitamarhi<br>
+        GSTIN/UIN: 10ADIPN1378D1ZY<br>
+        State Name : Bihar, Code : 10
+      </td>
+      <td class="invoice-info" style="vertical-align:top; width:35%;">
+        <table role="presentation" style="width:100%; font-size:13px;">
+          <tr><td style="width:45%;">Invoice No.</td><td style="width:55%;">${inv.invoice_no || ''}</td></tr>
+          <tr><td>Dated</td><td>${inv.date || ''}</td></tr>
+          <tr><td>Delivery Note</td><td></td></tr>
+          <tr><td>Mode/Terms of Payment</td><td></td></tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+
+  <table class="buyer-table" role="presentation" style="margin-top:12px;">
+    <tr>
+      <td style="padding-top:12px;">
+        <strong>Buyer (Bill to)</strong><br><br>
+        <strong>${inv.buyer_name || ''}</strong><br>
+        ${inv.buyer_address ? inv.buyer_address.replace(/\n/g,'<br>') + '<br>' : ''}
+        ${inv.buyer_state ? inv.buyer_state + '<br>' : ''}
+        ${inv.buyer_gstin ? 'GSTIN/UIN : ' + inv.buyer_gstin + '<br>' : ''}
+      </td>
+    </tr>
+  </table>
+
+  <table class="item-table" role="table" aria-label="Invoice items" style="margin-top:12px;">
+    <thead>
+      <tr>
+        <th>Sl No.</th><th>Description of Services</th><th>HSN/SAC</th><th>Quantity</th>
+        <th>Rate (Incl. of Tax)</th><th>Rate</th><th>Per</th><th>Amount</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>1</td>
+        <td>${inv.description || ''}</td>
+        <td>${inv.hsn || '998399'}</td>
+        <td></td><td></td><td></td><td></td>
+        <td>${fmt(inv.amount)}</td>
+      </tr>
+      <tr>
+        <td></td><td>CGST</td><td colspan="5"></td><td>${fmt(inv.cgst)}</td>
+      </tr>
+      <tr>
+        <td></td><td>SGST</td><td colspan="5"></td><td>${fmt(inv.sgst)}</td>
+      </tr>
+      <tr class="spacer-row"><td colspan="8">&nbsp;</td></tr>
+      <tr class="total-row">
+        <td colspan="7"><strong>Total</strong></td>
+        <td><strong>₹ ${fmt(inv.total)}</strong></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <table class="amount-table" role="presentation" style="margin-top:12px;">
+    <tr>
+      <td style="vertical-align:top; width:70%;">
+        <strong>Amount Chargeable (in words)</strong><br><br>
+        ${totalWords}
+      </td>
+      <td class="eoe" style="vertical-align:top; width:30%; text-align:right;">E. &amp; O.E</td>
+    </tr>
+  </table>
+
+  <table class="tax-table" role="table" aria-label="Tax summary" style="margin-top:12px;">
+    <thead>
+      <tr>
+        <th>Taxable Value</th><th>CGST Rate</th><th>CGST Amount</th><th>SGST Rate</th><th>SGST Amount</th><th>Total Tax Amount</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>${fmt(inv.amount)}</td>
+        <td>9%</td>
+        <td>${fmt(inv.cgst)}</td>
+        <td>9%</td>
+        <td>${fmt(inv.sgst)}</td>
+        <td>${fmt((inv.cgst||0)+(inv.sgst||0))}</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="tax-words" style="margin-top:10px;">
+    <strong>Tax Amount (in words):</strong> ${taxWords}
+  </div>
+
+  <div class="footer" style="display:flex; justify-content:space-between; margin-top:18px;">
+    <div class="declaration" style="width:60%;">
+      <strong>Declaration</strong><br><br>
+      We declare that this invoice shows the actual price of the goods described and that all particulars are true and correct.
+    </div>
+    <div class="signature" style="width:35%; text-align:center;">
+      <strong>for Maa Shakambhari Traders</strong><br><br><br><br>
+      Authorised Signatory
+    </div>
+  </div>
+
+  <div class="computer-generated" style="margin-top:12px; text-align:center;">This is a Computer Generated Invoice</div>
+
+  <div style="margin-top:14px; text-align:right;">
+    <a class="download" id="download-link" href="#">Download PDF</a>
+  </div>
+      `;
+
+      document.getElementById('invoice-root').innerHTML = html;
+      // set download link
+      const dl = document.getElementById('download-link');
+      if (BACKEND_URL && BACKEND_URL !== 'REPLACE_WITH_BACKEND_URL') {
+        dl.href = `${BACKEND_URL}/invoice/download/${inv.id}`;
+        dl.target = "_blank";
+      } else {
+        dl.href = "#";
+        dl.onclick = (e) => { e.preventDefault(); alert('Set BACKEND_URL in the script to enable download.'); };
+      }
+    }
+
+    // Fetch invoice JSON from backend API; fallback to sample data on error
+    (function load() {
+      if (!BACKEND_URL || BACKEND_URL === 'REPLACE_WITH_BACKEND_URL') {
+        // show sample invoice so page is usable as static preview
+        const sample = {
+          id: 1,
+          invoice_no: "B-10/23-24",
+          date: "20-Jul-23",
+          buyer_name: "FENA PRIVATE LIMITED",
+          buyer_address: "KHASRA NO 343, JAKARIAPUR, KRISHNA NIKETAN SCHOOL ROAD, PATNA",
+          buyer_gstin: "10AAACS0326G1Z6",
+          buyer_state: "Bihar, Code : 10",
+          description: "Sales Promotion",
+          hsn: "998399",
+          amount: 4000.00,
+          cgst: 360.00,
+          sgst: 360.00,
+          total: 4720.00,
+          total_words: "INR Four Thousand Seven Hundred Twenty Only",
+          tax_words: "INR Seven Hundred Twenty Only"
+        };
+        renderInvoice(sample);
+        return;
+      }
+
+      const url = `${BACKEND_URL}/api/invoice/${INVOICE_ID}`;
+      fetch(url, { method: 'GET', headers: { 'Accept': 'application/json' } })
+        .then(resp => {
+          if (!resp.ok) throw new Error('Network response was not ok');
+          return resp.json();
+        })
+        .then(data => {
+          // normalize date if needed
+          if (data.date && data.date.indexOf('T') !== -1) data.date = new Date(data.date).toLocaleDateString('en-GB', { day:'2-digit', month:'short', year:'2-digit' });
+          renderInvoice(data);
+        })
+        .catch(err => {
+          console.error('Failed to fetch invoice:', err);
+          // show sample invoice on error
+          const fallback = {
+            id: INVOICE_ID,
+            invoice_no: "B-10/23-24",
+            date: "20-Jul-23",
+            buyer_name: "FENA PRIVATE LIMITED",
+            buyer_address: "KHASRA NO 343, JAKARIAPUR, KRISHNA NIKETAN SCHOOL ROAD, PATNA",
+            buyer_gstin: "10AAACS0326G1Z6",
+            buyer_state: "Bihar, Code : 10",
+            description: "Sales Promotion",
+            hsn: "998399",
+            amount: 4000.00,
+            cgst: 360.00,
+            sgst: 360.00,
+            total: 4720.00,
+            total_words: "INR Four Thousand Seven Hundred Twenty Only",
+            tax_words: "INR Seven Hundred Twenty Only"
+          };
+          renderInvoice(fallback);
+        });
+    })();
+  </script>
 </body>
 </html>
